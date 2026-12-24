@@ -1,0 +1,2 @@
+# Phase 1 uses the Python standard library only.
+# Tests need pytest:  python -m pip install pytest
