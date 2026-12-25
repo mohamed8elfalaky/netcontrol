@@ -1,0 +1,72 @@
+name: windows-launcher-test
+
+on:
+  push:
+    paths:
+      - '.github/workflows/windows-launcher-test.yml'
+  workflow_dispatch:
+
+jobs:
+  launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Environment
+        shell: powershell
+        run: |
+          "PowerShell: " + $PSVersionTable.PSVersion
+          "python: " + (Get-Command python -ErrorAction SilentlyContinue).Source
+          "py: " + (Get-Command py -ErrorAction SilentlyContinue).Source
+
+      - name: Launcher script, terminal mode (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $env:NC_LOG = Join-Path $env:RUNNER_TEMP 'nc-launcher.log'
+          $report = Join-Path $env:RUNNER_TEMP 'report.json'
+          $started = Get-Date
+          & "$env:GITHUB_WORKSPACE\agent-launcher-20261225-0300.ps1" -AgentArgs "--once --report `"$report`"" -NoPause
+          "elapsed seconds: " + [int]((Get-Date) - $started).TotalSeconds
+          "---- launcher log ----"
+          if (Test-Path $env:NC_LOG) { Get-Content $env:NC_LOG } else { "NO LOG FILE" }
+          "---- report written: " + (Test-Path $report) + " ----"
+          if (-not (Test-Path $report)) { throw "the agent produced no report" }
+
+      - name: Agent page on Windows, server mode
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'agent-run'
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          Expand-Archive -Path "$env:GITHUB_WORKSPACE\netcontrol-agent-20261225-0300.zip" -DestinationPath $dir -Force
+          $out = Join-Path $dir 'stdout.txt'
+          $err = Join-Path $dir 'stderr.txt'
+          $proc = Start-Process -FilePath "python" -ArgumentList @('-u','-m','netcontrol.agent','--serve','--no-browser','--port','8790') -WorkingDirectory $dir -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          $deadline = (Get-Date).AddSeconds(30)
+          $url = $null
+          while ((Get-Date) -lt $deadline -and -not $url) {
+            Start-Sleep -Milliseconds 500
+            if (Test-Path $out) {
+              $line = Get-Content $out | Where-Object { $_ -match 't=[A-Za-z0-9_-]+' } | Select-Object -First 1
+              if ($line -and $line -match '(http://\S+\?t=\S+)') { $url = $Matches[1] }
+            }
+          }
+          "---- agent stdout ----"
+          if (Test-Path $out) { Get-Content $out }
+          "---- agent stderr ----"
+          if (Test-Path $err) { Get-Content $err }
+          "url found: $url"
+          if (-not $url) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; throw "the agent printed no page URL within 30 seconds" }
+          $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 15
+          "page status: " + $response.StatusCode
+          "page contains the login card: " + ($response.Content -match 'دخول الراوتر')
+          $status = Invoke-WebRequest -Uri ($url -replace '/\?', '/api/status?') -UseBasicParsing -TimeoutSec 15
+          "status json: " + $status.Content.Substring(0, [Math]::Min(200, $status.Content.Length))
+          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+
+      - name: The .bat end to end, with a non-serving agent
+        shell: cmd
+        run: |
+          set "NC_AGENT_ARGS=--once --report %TEMP%\bat-report.json"
+          echo. | NetControl-Agent-20261225-0300.bat
+          echo ---- bat report exists ----
+          if exist "%TEMP%\bat-report.json" (type "%TEMP%\bat-report.json") else (echo NO BAT REPORT & exit /b 1)
