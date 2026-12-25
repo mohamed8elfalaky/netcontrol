@@ -25,7 +25,7 @@ jobs:
           $env:NC_LOG = Join-Path $env:RUNNER_TEMP 'nc-launcher.log'
           $report = Join-Path $env:RUNNER_TEMP 'report.json'
           $started = Get-Date
-          & "$env:GITHUB_WORKSPACE\agent-launcher-20261225-0330.ps1" -AgentArgs "--once --report `"$report`"" -NoPause
+          & "$env:GITHUB_WORKSPACE\agent-launcher-20261225-0340.ps1" -AgentArgs "--once --report `"$report`"" -NoPause
           "elapsed seconds: " + [int]((Get-Date) - $started).TotalSeconds
           "---- launcher log ----"
           if (Test-Path $env:NC_LOG) { Get-Content $env:NC_LOG } else { "NO LOG FILE" }
@@ -37,7 +37,7 @@ jobs:
         run: |
           $dir = Join-Path $env:RUNNER_TEMP 'agent-run'
           New-Item -ItemType Directory -Path $dir -Force | Out-Null
-          Expand-Archive -Path "$env:GITHUB_WORKSPACE\netcontrol-agent-20261225-0330.zip" -DestinationPath $dir -Force
+          Expand-Archive -Path "$env:GITHUB_WORKSPACE\netcontrol-agent-20261225-0340.zip" -DestinationPath $dir -Force
           $out = Join-Path $dir 'stdout.txt'
           $err = Join-Path $dir 'stderr.txt'
           $proc = Start-Process -FilePath "python" -ArgumentList @('-u','-m','netcontrol.agent','--serve','--no-browser','--port','8790') -WorkingDirectory $dir -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
@@ -67,6 +67,6 @@ jobs:
         shell: cmd
         run: |
           set "NC_AGENT_ARGS=--once --report %TEMP%\bat-report.json"
-          echo. | NetControl-Agent-20261225-0330.bat
+          echo. | NetControl-Agent-20261225-0340.bat
           echo ---- bat report exists ----
           if exist "%TEMP%\bat-report.json" (type "%TEMP%\bat-report.json") else (echo NO BAT REPORT & exit /b 1)
