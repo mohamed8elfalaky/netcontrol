@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>NetControl — لوحة التحكم</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #121c2e;
+    --panel-2: #0f1828;
+    --line: #1f2d45;
+    --text: #e8eefb;
+    --muted: #93a3bd;
+    --accent: #4f8cff;
+    --good: #45c08a;
+    --warn: #e0a24a;
+    --bad: #e0705a;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", system-ui, -apple-system, sans-serif;
+    font-size: 16px; line-height: 1.6;
+    padding-bottom: 78px;
+  }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+
+  /* ---------- top bar ---------- */
+  header.top {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; background: rgba(11,18,32,.94); backdrop-filter: blur(8px); z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; }
+  .brand .dot { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #4f8cff 0 38%, transparent 39%), conic-gradient(from 200deg, #4f8cff 0 70deg, transparent 70deg 140deg, #4f8cff 140deg 210deg, transparent 210deg 280deg, #4f8cff 280deg 350deg, transparent 350deg); }
+  .brand small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+  .top .spacer { flex: 1; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); display: grid; place-items: center; font-size: 16px; }
+  .account { display: flex; align-items: center; gap: 8px; }
+  .account .avatar { width: 34px; height: 34px; border-radius: 50%; background: #26364f; display: grid; place-items: center; font-size: 14px; }
+
+  /* ---------- status strip ---------- */
+  .status { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 0; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); }
+  .pill .b { width: 8px; height: 8px; border-radius: 50%; background: #56637a; }
+  .pill.ok .b { background: var(--good); }
+  .pill.warn .b { background: var(--warn); }
+  .pill.bad .b { background: var(--bad); }
+
+  /* ---------- layout ---------- */
+  main { padding: 12px 14px 20px; max-width: 1180px; margin: 0 auto; }
+  .grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .card h3 { margin: 0 0 10px; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .card h3 .ico { font-size: 15px; opacity: .9; }
+  .empty { color: var(--muted); font-size: 13.5px; text-align: center; padding: 18px 8px; border: 1px dashed var(--line); border-radius: 10px; }
+
+  /* KPI */
+  .kpis { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+  .kpi .label { font-size: 12.5px; color: var(--muted); }
+  .kpi .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+  .kpi .value.none { font-size: 15px; color: var(--muted); font-weight: 500; }
+
+  /* chart placeholder */
+  .chart { height: 150px; border-radius: 10px; border: 1px dashed var(--line); display: grid; place-items: center; color: var(--muted); font-size: 13.5px; }
+
+  /* lists */
+  .list { display: flex; flex-direction: column; gap: 9px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .row .sub { font-size: 11.5px; color: var(--muted); }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .tag.ok { color: var(--good); border-color: #24543f; }
+  .tag.new { color: var(--accent); border-color: #2c4a7c; }
+
+  /* donut + quality */
+  .donut { width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center; margin: 4px auto 8px;
+           background: conic-gradient(#1f2d45 0 100%); }
+  .donut span { width: 78px; height: 78px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; font-size: 12px; color: var(--muted); text-align: center; }
+
+  /* quick commands */
+  .quick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .quick button { background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 12px 8px; font-family: inherit; font-size: 13px; }
+  .quick button:disabled { opacity: .75; }
+
+  /* assistant */
+  .assistant { display: flex; flex-direction: column; gap: 10px; }
+  .assistant .say { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; color: var(--muted); }
+  .assistant .box { display: flex; gap: 8px; }
+  .assistant input { flex: 1; background: #0a1526; border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 11px; font-family: inherit; font-size: 14px; }
+  .assistant input::placeholder { color: #5d6b83; }
+
+  /* sidebar / bottom nav */
+  nav.side { display: none; }
+  nav.bottom {
+    position: fixed; bottom: 0; right: 0; left: 0; z-index: 30;
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: rgba(15,24,40,.97); border-top: 1px solid var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  nav.bottom a { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); text-decoration: none; font-size: 10.5px; padding: 4px 0; }
+  nav.bottom a.active { color: var(--accent); }
+  nav.bottom a .i { font-size: 17px; }
+
+  @media (min-width: 900px) {
+    body { padding-bottom: 0; }
+    nav.bottom { display: none; }
+    .shell { display: grid; grid-template-columns: 232px 1fr; gap: 0; }
+    nav.side { display: block; border-left: 1px solid var(--line); min-height: calc(100vh - 63px); padding: 12px 10px; }
+    nav.side a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 13.5px; }
+    nav.side a.active { background: #16243c; color: var(--accent); }
+    nav.side a .i { width: 18px; text-align: center; }
+    .kpis { grid-template-columns: repeat(4, 1fr); }
+    .grid { grid-template-columns: 1.35fr 1fr; }
+    .grid .span2 { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span><span>NetControl<small>إدارة الشبكة الذكية</small></span></div>
+  <div class="spacer"></div>
+  <button class="icon-btn" type="button" aria-label="بحث">⌕</button>
+  <button class="icon-btn" type="button" aria-label="التنبيهات">🔔</button>
+  <div class="account"><span class="avatar">م</span></div>
+</header>
+
+<div class="status" id="status">
+  <span class="pill" id="pill-agent"><span class="b"></span>الوكيل: غير متصل</span>
+  <span class="pill" id="pill-router"><span class="b"></span>الراوتر: مش متسجل دخول</span>
+  <span class="pill" id="pill-data"><span class="b"></span>البيانات: لا توجد</span>
+</div>
+
+<div class="shell">
+  <nav class="side" id="sideNav">
+    <a class="active" href="#"><span class="i">🏠</span> الرئيسية</a>
+    <a href="#"><span class="i">💻</span> الأجهزة</a>
+    <a href="#"><span class="i">👥</span> المستخدمون</a>
+    <a href="#"><span class="i">📈</span> استهلاك الإنترنت</a>
+    <a href="#"><span class="i">📦</span> إدارة الباقة</a>
+    <a href="#"><span class="i">⚡</span> التحكم في السرعة</a>
+    <a href="#"><span class="i">🕐</span> الجداول الزمنية</a>
+    <a href="#"><span class="i">📶</span> إعدادات Wi-Fi</a>
+    <a href="#"><span class="i">🛡️</span> الأمان والحماية</a>
+    <a href="#"><span class="i">🔔</span> التنبيهات</a>
+    <a href="#"><span class="i">📊</span> التقارير</a>
+    <a href="#"><span class="i">🤖</span> المساعد الذكي</a>
+    <a href="#"><span class="i">⚙️</span> الإعدادات</a>
+  </nav>
+
+  <main>
+    <section class="card" style="margin-bottom:12px">
+      <h3><span class="ico">🖥️</span> الوكيل المحلي</h3>
+      <p class="small muted" style="margin:0 0 10px">
+        صفحة الوكيل بتفتح على جهازك من الرابط ده. لو مش فاتحة، معناها إن الوكيل مش شغال — شغّله من الملف اللي نزّلته، وبعدها افتح الرابط تاني.
+        الصفحة دي (على الإنترنت) مش بتقدر تكتشف الوكيل لوحدها، عشان المتصفح بيمنع الاتصال من صفحة آمنة لجهاز على شبكتك.
+      </p>
+      <a class="button" href="http://127.0.0.1:8787/" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600">افتح صفحة الوكيل</a>
+    </section>
+
+    <div class="kpis" style="margin-bottom:12px">
+      <div class="kpi"><div class="label">أجهزة متصلة الآن</div><div class="value none" id="kpi-devices">لا توجد بيانات</div></div>
+      <div class="kpi"><div class="label">حالة الإنترنت</div><div class="value none" id="kpi-internet">لا توجد بيانات</div></div>
+      <div class="kpi"><div class="label">حالة الراوتر</div><div class="value none" id="kpi-router">لا توجد بيانات</div></div>
+      <div class="kpi"><div class="label">الباقة المتبقية</div><div class="value none" id="kpi-package">لا توجد بيانات</div></div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h3><span class="ico">📈</span> استهلاك الإنترنت</h3>
+        <div class="chart" id="chart">لا توجد بيانات — محتاج قياسات متكررة من الوكيل</div>
+      </section>
+
+      <section class="card">
+        <h3><span class="ico">🤖</span> المساعد الذكي</h3>
+        <div class="assistant">
+          <div class="say" id="assistantSay">المساعد هيتفعّل لما تبدأ البيانات توصل من الراوتر.</div>
+          <div class="box">
+            <input type="text" id="assistantInput" placeholder="اكتب سؤالك هنا..." disabled>
+            <button class="icon-btn" type="button" disabled aria-label="إرسال">➤</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3><span class="ico">💻</span> الأجهزة المتصلة مؤخرًا</h3>
+        <div id="devices"><div class="empty">لا توجد بيانات</div></div>
+      </section>
+
+      <section class="card">
+        <h3><span class="ico">👥</span> أكثر المستخدمين استهلاكًا</h3>
+        <div class="empty">لا توجد بيانات — محتاج تحديد المستخدمين وربط الأجهزة بيهم</div>
+      </section>
+
+      <section class="card">
+        <h3><span class="ico">📦</span> تفاصيل الباقة الحالية</h3>
+        <div class="donut"><span>لا توجد بيانات</span></div>
+        <p class="small muted" style="text-align:center;margin:0">الباقة بتتحدد يدويًا، ومش بتُقرأ من الراوتر.</p>
+      </section>
+
+      <section class="card">
+        <h3><span class="ico">🛡️</span> تنبيهات الأمان</h3>
+        <div id="alerts"><div class="empty">لا توجد بيانات</div></div>
+      </section>
+
+      <section class="card">
+        <h3><span class="ico">⚡</span> أوامر سريعة</h3>
+        <div class="quick">
+          <button disabled>إيقاف الإنترنت مؤقتًا</button>
+          <button disabled>إعادة تشغيل الراوتر</button>
+          <button disabled>تغيير اسم الشبكة</button>
+          <button disabled>حظر جهاز</button>
+        </div>
+        <p class="small muted" style="margin:10px 0 0">مقفولة لحد ما الراوتر يتسجل دخوله وتتأكد القدرة عليه.</p>
+      </section>
+
+      <section class="card">
+        <h3><span class="ico">📶</span> جودة الشبكة</h3>
+        <div class="empty">لا توجد بيانات — محتاج قياسات بينغ وسرعة</div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:12px">
+      <h3><span class="ico">📄</span> تحميل تقرير الوكيل</h3>
+      <p class="small muted" style="margin:0 0 10px">
+        شغّل الوكيل مرة على الكمبيوتر، وبعدها اختار ملف <code>netcontrol-devices-*.json</code> اللي هيطلع جنبه.
+        الصفحة بتقرأ الملف على جهازك ومش بترفع حاجة لأي مكان.
+      </p>
+      <input type="file" id="fileInput" accept=".json,application/json" style="width:100%;font-size:13px;color:var(--muted)">
+    </section>
+  </main>
+</div>
+
+<nav class="bottom" id="bottomNav">
+  <a class="active" href="#"><span class="i">🏠</span>الرئيسية</a>
+  <a href="#"><span class="i">💻</span>الأجهزة</a>
+  <a href="#"><span class="i">📈</span>الاستهلاك</a>
+  <a href="#"><span class="i">🛡️</span>الأمان</a>
+  <a href="#"><span class="i">⚙️</span>الإعدادات</a>
+</nav>
+
+<script>
+(function () {
+  var EMPTY = 'لا توجد بيانات';
+
+  function setPill(id, text, tone) {
+    var el = document.getElementById(id);
+    el.className = 'pill' + (tone ? ' ' + tone : '');
+    el.innerHTML = '<span class="b"></span>' + text;
+  }
+
+  function text(el, value) { if (value) { el.textContent = value; el.classList.remove('none'); } }
+
+  function render(data) {
+    // ---- status ----
+    var login = (data.login || {});
+    var outcome = login.outcome || 'no_login_attempted';
+    var devices = data.devices || [];
+
+    setPill('pill-agent', 'الوكيل: شغّل مرة على الكمبيوتر', 'warn');
+    if (outcome === 'logged_in_with_devices' || outcome === 'logged_in_empty_client_list') {
+      setPill('pill-router', 'الراوتر: متسجل دخول', 'ok');
+    } else if (outcome === 'login_rejected') {
+      setPill('pill-router', 'الراوتر: رفض الدخول', 'bad');
+    } else {
+      setPill('pill-router', 'الراوتر: مش متسجل دخول', 'warn');
+    }
+    setPill('pill-data', 'البيانات: من ملف محلي', 'ok');
+
+    // ---- KPIs ----
+    var deviceKpi = document.getElementById('kpi-devices');
+    if (outcome === 'logged_in_with_devices') {
+      text(deviceKpi, String(devices.length));
+    } else if (outcome === 'logged_in_empty_client_list') {
+      deviceKpi.textContent = 'الراوتر رجع قائمة فاضية';
+    } else {
+      deviceKpi.textContent = EMPTY;
+    }
+
+    var routerKpi = document.getElementById('kpi-router');
+    var ident = ((data.router || {}).identification || {});
+    if (ident.model || ident.manufacturer) {
+      text(routerKpi, (ident.manufacturer || '') + (ident.model ? ' ' + ident.model : ''));
+    }
+
+    document.getElementById('kpi-internet').textContent = EMPTY;
+    document.getElementById('kpi-package').textContent = EMPTY;
+
+    // ---- devices ----
+    var box = document.getElementById('devices');
+    if (devices.length) {
+      var html = '<div class="list">';
+      devices.slice(0, 8).forEach(function (d) {
+        var name = d.hostname || d.mac || 'جهاز';
+        html += '<div class="row">' +
+          '<div style="flex:1;min-width:0">' +
+            '<div class="name">' + escapeHtml(name) + '</div>' +
+            '<div class="sub">' + escapeHtml(d.ip || '') + ' · ' + escapeHtml(d.mac || '') + '</div>' +
+          '</div>' +
+          '<span class="tag ' + (d.online ? 'ok' : '') + '">' + (d.online ? 'متصل' : 'غير متصل') + '</span>' +
+        '</div>';
+      });
+      html += '</div>';
+      box.innerHTML = html;
+    } else if (outcome === 'logged_in_empty_client_list') {
+      box.innerHTML = '<div class="empty">الراوتر رد بقائمة فاضية — مفيش أجهزة في اللحظة دي</div>';
+    }
+
+    // ---- alerts from what the report itself calls unverified ----
+    var unverified = data.unverified || [];
+    if (unverified.length) {
+      var a = '<div class="list">';
+      unverified.slice(0, 6).forEach(function (u) {
+        a += '<div class="row"><span class="tag">غير مؤكد</span><div class="name small">' + escapeHtml(u) + '</div></div>';
+      });
+      a += '</div>';
+      document.getElementById('alerts').innerHTML = a;
+    }
+
+    // ---- assistant says what is true ----
+    var say = document.getElementById('assistantSay');
+    if (outcome === 'login_rejected') {
+      say.textContent = 'الراوتر رفض تسجيل الدخول، فمفيش بيانات أجهزة. جرّب تشغّل الوكيل تاني وتتأكد من اسم المستخدم.';
+    } else if (outcome === 'logged_in_with_devices') {
+      say.textContent = 'وصلت بيانات ' + devices.length + ' جهاز من الراوتر. المساعد هيتفعّل لما الاستهلاك يبدأ يتقاس.';
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  document.getElementById('fileInput').addEventListener('change', function (event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        render(JSON.parse(reader.result));
+      } catch (error) {
+        alert('الملف مش JSON صالح.');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // If a report sits next to the page (local use), read it without asking.
+  fetch('agent-report.json', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) { if (data) render(data); })
+    .catch(function () { /* no file: the empty states are the truth */ });
+})();
+</script>
+</body>
+</html>
